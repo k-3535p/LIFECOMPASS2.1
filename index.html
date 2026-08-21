@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>LIFE COMPASS v3.1 - ライフプラン＆資金フローシミュレーター</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Zen Maru Gothic"', '"Plus Jakarta Sans"', 'sans-serif'],
+            },
+            colors: {
+              compass: {
+                50: '#f0f7ff',
+                100: '#e0effe',
+                500: '#0284c7',
+                600: '#0369a1',
+                700: '#035485',
+                800: '#075985',
+                900: '#0c4a6e',
+              }
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; padding: 0 !important; }
+      .print-full { max-width: 100% !important; width: 100% !important; box-shadow: none !important; }
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Prevent awkward Japanese phrase splits */
+    .keep-phrase {
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans antialiased selection:bg-amber-100 selection:text-amber-900">
+
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-lg no-print">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 overflow-x-auto custom-scrollbar">
+      <div class="flex items-center gap-1.5 sm:gap-3 shrink-0 py-1">
+        <button onclick="saveSettingsToCloud()" class="px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] sm:text-xs font-bold transition flex items-center gap-1 sm:gap-1.5 shadow-md shadow-emerald-900/30 whitespace-nowrap">
+          <i class="fa-solid fa-floppy-disk text-xs"></i>
+          <span>設定保存</span>
+        </button>
+        <button onclick="openSaveModal()" class="px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] sm:text-xs font-semibold transition flex items-center gap-1 sm:gap-1.5 border border-slate-700 whitespace-nowrap">
+          <i class="fa-solid fa-folder-open text-xs"></i>
+          <span>ファイル入出力</span>
+        </button>
+        <button onclick="resetToDefaults()" class="px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] sm:text-xs font-semibold transition flex items-center gap-1 sm:gap-1.5 border border-slate-700 whitespace-nowrap">
+          <i class="fa-solid fa-rotate-left text-xs"></i>
+          <span class="hidden xs:inline">初期設定に戻す</span>
+          <span class="xs:hidden">リセット</span>
+        </button>
+        <button onclick="window.print()" class="px-3 py-1.5 sm:px-3.5 sm:py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-[11px] sm:text-xs font-bold transition flex items-center gap-1 sm:gap-1.5 shadow-md shadow-amber-900/30 whitespace-nowrap">
+          <i class="fa-solid fa-file-pdf text-xs"></i>
+          <span>PDF / 印刷</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Notification Toast Message -->
+  <div id="toastMessage" class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl z-50 flex items-center gap-3 text-xs font-bold transition-all transform translate-y-20 opacity-0 pointer-events-none border border-slate-700 max-w-[90vw]">
+    <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-base shrink-0"></i>
+    <span id="toastText">設定を保存しました</span>
+  </div>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6">
+
+    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-3.5 sm:p-4 text-white shadow-md border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+        <span class="self-start px-2.5 py-0.5 bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold text-[10px] sm:text-xs rounded-full flex items-center gap-1 whitespace-nowrap">
+          <i class="fa-solid fa-chart-line"></i> ライフステージ構造
+        </span>
+        <div class="text-xs font-medium leading-relaxed keep-phrase">
+          <span class="text-amber-300 font-bold">① 運用＆就労期（運用益＋就労パート収入）</span>
+          <span class="text-slate-500 mx-1 hidden sm:inline">▶</span>
+          <br class="sm:hidden" />
+          <span class="text-emerald-300 font-bold">② 完全リタイア期（公的年金受給）</span>
+        </div>
+      </div>
+      <div class="text-[11px] text-slate-400 border-t sm:border-t-0 border-slate-800/80 pt-2 sm:pt-0">
+        配偶者: <span class="text-emerald-400 font-bold">パート・就労継続（家計サポート）</span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+      <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-2.5 sm:gap-4">
+        <div class="w-9 h-9 sm:w-12 sm:h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-base sm:text-xl shrink-0">
+          <i class="fa-solid fa-wallet"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="text-[10px] sm:text-xs text-slate-500 font-medium truncate">開始時 資産</div>
+          <div id="kpiFireAssets" class="text-base sm:text-xl font-extrabold text-slate-900 truncate">0 万円</div>
+          <div id="kpiFireSub" class="text-[9px] sm:text-[11px] text-amber-600 font-medium truncate">手元・運用資産</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-2.5 sm:gap-4">
+        <div class="w-9 h-9 sm:w-12 sm:h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-base sm:text-xl shrink-0">
+          <i class="fa-solid fa-chart-pie"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="text-[10px] sm:text-xs text-slate-500 font-medium truncate">初年度 カバー率</div>
+          <div id="kpiYieldCoverage" class="text-base sm:text-xl font-extrabold text-cyan-600 truncate">0%</div>
+          <div id="kpiYieldSub" class="text-[9px] sm:text-[11px] text-slate-500 truncate">運用益 / 生活費</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-2.5 sm:gap-4">
+        <div class="w-9 h-9 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base sm:text-xl shrink-0">
+          <i class="fa-solid fa-piggy-bank"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="text-[10px] sm:text-xs text-slate-500 font-medium truncate">85歳時点 残存資産</div>
+          <div id="kpiFinalAssets" class="text-base sm:text-xl font-extrabold text-slate-900 truncate">0 万円</div>
+          <div id="kpiFinalSub" class="text-[9px] sm:text-[11px] text-slate-500 truncate">老後最終残高</div>
+        </div>
+      </div>
+
+      <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-2.5 sm:gap-4">
+        <div id="kpiRiskIconBg" class="w-9 h-9 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base sm:text-xl shrink-0">
+          <i id="kpiRiskIcon" class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="text-[10px] sm:text-xs text-slate-500 font-medium truncate">ライフプラン健全性</div>
+          <div id="kpiRiskStatus" class="text-base sm:text-xl font-extrabold text-emerald-600 truncate">持続可能</div>
+          <div id="kpiRiskSub" class="text-[9px] sm:text-[11px] text-slate-500 truncate">85歳まで維持可能</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 p-4 sm:p-6 shadow-sm print-full">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-800">資金フロー＆資産推移チャート</h2>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5 keep-phrase">本人（運用＋就労）× 配偶者（パート）の世帯総収入・臨時収支・運用益シミュレーション</p>
+        </div>
+
+        <!-- Quick Scenario Controls Sliders -->
+        <div class="flex flex-col xs:flex-row items-stretch xs:items-center gap-2.5 no-print bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
+          <div class="flex items-center justify-between xs:justify-start gap-2 px-1">
+            <label class="text-[11px] sm:text-xs font-semibold text-slate-600 whitespace-nowrap">想定利回り:</label>
+            <input type="range" id="returnRateSlider" min="0" max="15" step="0.5" value="4.0" oninput="updateFromSliders()" class="w-24 sm:w-20 accent-amber-600 cursor-pointer">
+            <span id="returnRateVal" class="text-xs font-bold text-amber-700 min-w-[36px] text-right">4.0%</span>
+          </div>
+
+          <div class="hidden xs:block h-4 w-px bg-slate-300"></div>
+
+          <div class="flex items-center justify-between xs:justify-start gap-2 px-1 border-t xs:border-t-0 border-slate-200 pt-2 xs:pt-0">
+            <label class="text-[11px] sm:text-xs font-semibold text-slate-600 whitespace-nowrap">インフレ率:</label>
+            <input type="range" id="inflationSlider" min="0" max="4" step="0.5" value="1.0" oninput="updateFromSliders()" class="w-24 sm:w-20 accent-slate-600 cursor-pointer">
+            <span id="inflationVal" class="text-xs font-bold text-slate-700 min-w-[36px] text-right">1.0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart Canvas Container (Mobile Responsive Height) -->
+      <div class="relative w-full h-[260px] xs:h-[290px] sm:h-[340px]">
+        <canvas id="cashFlowChart"></canvas>
+      </div>
+
+      <div class="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-[10px] sm:text-xs text-slate-600 pt-2.5 sm:pt-3 border-t border-slate-100">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-sm bg-emerald-500/80 inline-block"></span>
+          <span>黒字収支</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-sm bg-rose-500/80 inline-block"></span>
+          <span>赤字収支（取り崩し）</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-3 h-1 bg-amber-500 inline-block rounded-full"></span>
+          <span class="font-bold text-amber-800">累積金融資産額</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden print-full">
+      <!-- Navigation Tabs (Smooth Horizontal Scroll on Mobile) -->
+      <div class="flex border-b border-slate-200 bg-slate-50/80 p-1.5 gap-1.5 no-print overflow-x-auto custom-scrollbar">
+        <button onclick="switchTab('profile')" id="tabBtn-profile" class="tab-btn shrink-0 px-3.5 sm:px-5 py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-bold transition flex items-center gap-1.5 bg-white text-slate-800 shadow-sm whitespace-nowrap">
+          <i class="fa-solid fa-sliders text-amber-600"></i>
+          <span>1. プロファイル設定</span>
+        </button>
+        <button onclick="switchTab('events')" id="tabBtn-events" class="tab-btn shrink-0 px-3.5 sm:px-5 py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-bold text-slate-500 hover:text-slate-800 transition flex items-center gap-1.5 whitespace-nowrap">
+          <i class="fa-solid fa-calendar-check text-blue-500"></i>
+          <span>2. ライフイベント＆臨時収支</span>
+        </button>
+        <button onclick="switchTab('table')" id="tabBtn-table" class="tab-btn shrink-0 px-3.5 sm:px-5 py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-bold text-slate-500 hover:text-slate-800 transition flex items-center gap-1.5 whitespace-nowrap">
+          <i class="fa-solid fa-table text-indigo-500"></i>
+          <span>3. 年次資金フロー明細表</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: Profile & Income/Expenses -->
+      <div id="tabContent-profile" class="p-4 sm:p-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+          
+          <!-- Column 1: 本人プロファイル -->
+          <div class="bg-amber-50/40 rounded-2xl p-4 sm:p-5 border border-amber-200/60 space-y-3.5">
+            <div class="flex items-center justify-between pb-2 border-b border-amber-200/80">
+              <h3 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
+                <i class="fa-solid fa-user-gear text-amber-600"></i> 本人 設定
+              </h3>
+              <span class="text-[9px] sm:text-[10px] font-bold bg-amber-200/60 text-amber-900 px-2 py-0.5 rounded-full whitespace-nowrap">ワーク ＋ 資産運用</span>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">現在の年齢</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="clientAge" value="40" onchange="recalculateAll()" class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-amber-500 outline-none">
+                  <span class="text-xs font-bold text-slate-500 whitespace-nowrap">歳</span>
+                </div>
+              </div>
+
+              <div class="bg-amber-100/50 p-3 rounded-xl border border-amber-200/80 space-y-2">
+                <label class="block text-xs font-bold text-amber-900 keep-phrase">🌱 事業・副業・就労手取り年収</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="clientSideIncome" value="180" step="10" onchange="recalculateAll()" class="w-full px-3 py-1.5 sm:py-2 border border-amber-200 rounded-xl text-xs sm:text-sm font-bold text-amber-900 bg-white">
+                  <span class="text-xs font-bold text-amber-800 whitespace-nowrap">万円/年</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 mt-1">
+                  <span class="text-[10px] sm:text-[11px] text-slate-600 whitespace-nowrap">引退（完全終了）年齢:</span>
+                  <div class="flex items-center gap-1">
+                    <input type="number" id="clientFullRetireAge" value="65" onchange="recalculateAll()" class="w-16 sm:w-20 px-2 py-1 border border-slate-200 rounded-lg text-xs font-bold text-center">
+                    <span class="text-[10px] sm:text-[11px] text-slate-600">歳</span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">公的年金等 (月額換算)</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="clientPensionMonthly" value="15" step="1" onchange="recalculateAll()" class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800">
+                  <span class="text-xs font-bold text-slate-500 whitespace-nowrap">万円/月</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 mt-1">
+                  <span class="text-[10px] sm:text-[11px] text-slate-500 whitespace-nowrap">受給開始年齢:</span>
+                  <div class="flex items-center gap-1">
+                    <input type="number" id="clientPensionStartAge" value="65" onchange="recalculateAll()" class="w-16 sm:w-20 px-2 py-1 border border-slate-200 rounded-lg text-xs font-bold text-center">
+                    <span class="text-[10px] sm:text-[11px] text-slate-500">歳〜</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Column 2: 配偶者プロファイル (パート仕様) -->
+          <div class="bg-emerald-50/40 rounded-2xl p-4 sm:p-5 border border-emerald-200/60 space-y-3.5">
+            <div class="flex items-center justify-between pb-2 border-b border-emerald-200/80">
+              <h3 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
+                <i class="fa-solid fa-hand-holding-hand text-emerald-600"></i> 配偶者 設定
+              </h3>
+              <div class="flex items-center gap-1.5">
+                <input type="checkbox" id="hasSpouse" checked onchange="toggleSpouseForm()" class="w-4 h-4 accent-emerald-600 rounded cursor-pointer">
+                <label for="hasSpouse" class="text-xs font-bold text-slate-700 cursor-pointer whitespace-nowrap">配偶者あり</label>
+              </div>
+            </div>
+
+            <div id="spouseFormContainer" class="space-y-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">配偶者 現在の年齢</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="spouseAge" value="38" onchange="recalculateAll()" class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none">
+                  <span class="text-xs font-bold text-slate-500 whitespace-nowrap">歳</span>
+                </div>
+              </div>
+
+              <div class="bg-emerald-100/50 p-3 rounded-xl border border-emerald-200/80 space-y-2">
+                <label class="block text-xs font-bold text-emerald-900 keep-phrase">🌸 パート・就労手取り年収</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="spouseIncome" value="120" step="10" onchange="recalculateAll()" class="w-full px-3 py-1.5 sm:py-2 border border-emerald-200 rounded-xl text-xs sm:text-sm font-bold text-emerald-900 bg-white">
+                  <span class="text-xs font-bold text-emerald-800 whitespace-nowrap">万円/年</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 mt-1">
+                  <span class="text-[10px] sm:text-[11px] text-slate-600 whitespace-nowrap">就労終了年齢:</span>
+                  <div class="flex items-center gap-1">
+                    <input type="number" id="spouseRetireAge" value="60" onchange="recalculateAll()" class="w-16 sm:w-20 px-2 py-1 border border-slate-200 rounded-lg text-xs font-bold text-center">
+                    <span class="text-[10px] sm:text-[11px] text-slate-600">歳</span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">公的年金 (月額換算)</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="spousePensionMonthly" value="8" step="1" onchange="recalculateAll()" class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800">
+                  <span class="text-xs font-bold text-slate-500 whitespace-nowrap">万円/月</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 mt-1">
+                  <span class="text-[10px] sm:text-[11px] text-slate-500 whitespace-nowrap">受給開始年齢:</span>
+                  <div class="flex items-center gap-1">
+                    <input type="number" id="spousePensionStartAge" value="65" onchange="recalculateAll()" class="w-16 sm:w-20 px-2 py-1 border border-slate-200 rounded-lg text-xs font-bold text-center">
+                    <span class="text-[10px] sm:text-[11px] text-slate-500">歳〜</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Column 3: 資産・基本生活費・住居費 -->
+          <div class="bg-blue-50/40 rounded-2xl p-4 sm:p-5 border border-blue-200/60 space-y-3.5">
+            <div class="flex items-center justify-between pb-2 border-b border-blue-200/80">
+              <h3 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-1.5">
+                <i class="fa-solid fa-vault text-blue-600"></i> 初期資産 & 生活費前提
+              </h3>
+            </div>
+
+            <div class="space-y-3">
+              <!-- 投資資産・現金預金の分離 -->
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] sm:text-[11px] font-semibold text-slate-600 mb-1 whitespace-nowrap">📈 投資・運用資産</label>
+                  <div class="flex items-center gap-1">
+                    <input type="number" id="initialInvestments" value="800" step="50" onchange="recalculateAll()" class="w-full px-2 py-1.5 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <span class="text-[11px] font-bold text-slate-500 whitespace-nowrap">万円</span>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[10px] sm:text-[11px] font-semibold text-slate-600 mb-1 whitespace-nowrap">💴 現金・預金</label>
+                  <div class="flex items-center gap-1">
+                    <input type="number" id="initialCash" value="400" step="50" onchange="recalculateAll()" class="w-full px-2 py-1.5 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <span class="text-[11px] font-bold text-slate-500 whitespace-nowrap">万円</span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">現役〜就労期 基本生活費 (月額)</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="livingExpensesMonthly" value="28" step="1" onchange="recalculateAll()" class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                  <span class="text-xs font-bold text-slate-500 whitespace-nowrap">万円/月</span>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-0.5">（年間生活費: <span id="livingExpenseAnnual">336</span> 万円）</p>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">住居費 (住宅ローン/家賃 月額)</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="housingMonthly" value="12" step="1" onchange="recalculateAll()" class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                  <span class="text-xs font-bold text-slate-500 whitespace-nowrap">万円/月</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 mt-1">
+                  <span class="text-[10px] sm:text-[11px] text-slate-500 whitespace-nowrap">支払終了年齢 (本人):</span>
+                  <div class="flex items-center gap-1">
+                    <input type="number" id="housingEndAge" value="65" onchange="recalculateAll()" class="w-16 sm:w-20 px-2 py-1 border border-slate-200 rounded-lg text-xs font-bold text-center">
+                    <span class="text-[10px] sm:text-[11px] text-slate-500">歳</span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">完全リタイア後 基本生活費 (月額)</label>
+                <div class="flex items-center gap-2">
+                  <input type="number" id="retiredLivingMonthly" value="22" step="1" onchange="recalculateAll()" class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                  <span class="text-xs font-bold text-slate-500 whitespace-nowrap">万円/月</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div id="tabContent-events" class="p-4 sm:p-6 hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm sm:text-base">臨時収支・ライフイベント設定</h3>
+            <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5 keep-phrase">【臨時収入（株売却・保険等）】や【大型支出（住宅・教育・車等）】を追加設定できます</p>
+          </div>
+          <button onclick="openAddEventModal()" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-amber-200 whitespace-nowrap">
+            <i class="fa-solid fa-plus"></i>
+            <span>イベントを追加</span>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto custom-scrollbar border border-slate-200/80 rounded-2xl">
+          <table class="w-full text-left text-xs border-collapse min-w-[580px]">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 whitespace-nowrap">
+                <th class="p-2.5 sm:p-3 rounded-l-xl">本人年齢</th>
+                <th class="p-2.5 sm:p-3">配偶者年齢</th>
+                <th class="p-2.5 sm:p-3">区分</th>
+                <th class="p-2.5 sm:p-3">イベント名</th>
+                <th class="p-2.5 sm:p-3">カテゴリー</th>
+                <th class="p-2.5 sm:p-3">金額 (現在価値)</th>
+                <th class="p-2.5 sm:p-3 text-right rounded-r-xl">操作</th>
+              </tr>
+            </thead>
+            <tbody id="eventsTableBody" class="divide-y divide-slate-100 font-medium">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tabContent-table" class="p-4 sm:p-6 hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm sm:text-base">年次別 資金フロー明細表</h3>
+            <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5 keep-phrase">本人・配偶者の就労収入、臨時収支（株売却等）、年金、基本/住居/イベント支出、運用益と期末資産残高</p>
+          </div>
+          <button onclick="exportToCSV()" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap">
+            <i class="fa-solid fa-file-csv"></i>
+            <span>CSV出力</span>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto max-h-[500px] custom-scrollbar border border-slate-200/80 rounded-2xl">
+          <table class="w-full text-left text-xs border-collapse relative min-w-[900px]">
+            <thead class="sticky top-0 bg-slate-900 text-white z-10 font-bold whitespace-nowrap">
+              <tr>
+                <th class="p-2.5 sm:p-3">本人年齢</th>
+                <th class="p-2.5 sm:p-3">ステージ</th>
+                <th class="p-2.5 sm:p-3">配偶者年齢</th>
+                <th class="p-2.5 sm:p-3">西暦</th>
+                <th class="p-2.5 sm:p-3">本人就労(万円)</th>
+                <th class="p-2.5 sm:p-3">配偶者パート(万円)</th>
+                <th class="p-2.5 sm:p-3 text-cyan-300">臨時収入/売却(万円)</th>
+                <th class="p-2.5 sm:p-3">年金(万円)</th>
+                <th class="p-2.5 sm:p-3">世帯総収入(万円)</th>
+                <th class="p-2.5 sm:p-3">基本/老後支出(万円)</th>
+                <th class="p-2.5 sm:p-3">住居費(万円)</th>
+                <th class="p-2.5 sm:p-3">イベント支出(万円)</th>
+                <th class="p-2.5 sm:p-3">年間収支(万円)</th>
+                <th class="p-2.5 sm:p-3 text-amber-300">運用益(万円)</th>
+                <th class="p-2.5 sm:p-3 font-extrabold text-amber-300">期末資産残高(万円)</th>
+              </tr>
+            </thead>
+            <tbody id="cashFlowTableBody" class="divide-y divide-slate-100 text-slate-700 font-medium whitespace-nowrap">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Modal: Add Custom Life Event -->
+  <div id="addEventModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-3.5 hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-calendar-plus text-amber-500"></i> イベント（収入・支出）を追加
+        </h3>
+        <button onclick="closeAddEventModal()" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="addEventForm" onsubmit="handleAddEvent(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">収支種別</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center justify-center gap-1.5 p-2.5 border rounded-xl cursor-pointer text-xs font-bold border-rose-300 bg-rose-50 text-rose-700 has-[:checked]:ring-2 has-[:checked]:ring-rose-500">
+              <input type="radio" name="eventType" value="expense" checked class="accent-rose-600"> 💸 大型支出
+            </label>
+            <label class="flex items-center justify-center gap-1.5 p-2.5 border rounded-xl cursor-pointer text-xs font-bold border-cyan-300 bg-cyan-50 text-cyan-700 has-[:checked]:ring-2 has-[:checked]:ring-cyan-500">
+              <input type="radio" name="eventType" value="income" class="accent-cyan-600"> 📈 臨時収入（株売却等）
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">本人発生年齢</label>
+          <div class="flex items-center gap-2">
+            <input type="number" id="eventAge" min="20" max="100" value="45" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold">
+            <span class="text-xs font-bold text-slate-500 whitespace-nowrap">歳</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">イベント名</label>
+          <input type="text" id="eventName" placeholder="例: 保有株式の売却 / マイホーム頭金" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">カテゴリー</label>
+          <select id="eventCategory" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold">
+            <option value="asset">📈 株式・投資資産売却</option>
+            <option value="housing">🏠 住宅・不動産</option>
+            <option value="education">🎓 子どもの教育費</option>
+            <option value="car">🚗 自動車・乗り物</option>
+            <option value="family">💍 家族・ライフイベント</option>
+            <option value="travel">✈️ 旅行・趣味</option>
+            <option value="other">📦 その他（相続・保険等）</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">金額</label>
+          <div class="flex items-center gap-2">
+            <input type="number" id="eventCost" value="300" step="10" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold">
+            <span class="text-xs font-bold text-slate-500 whitespace-nowrap">万円</span>
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeAddEventModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">キャンセル</button>
+          <button type="submit" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl shadow-md">追加する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: File I/O & Cloud Management -->
+  <div id="saveModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-3.5 hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-100 space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-hard-drive text-amber-500"></i> 設定データの保存・復元
+        </h3>
+        <button onclick="closeSaveModal()" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-full flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Option 1: Save / Load Cloud Data -->
+      <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2">
+        <div class="font-bold text-xs text-slate-800 flex items-center gap-1.5">
+          <i class="fa-solid fa-cloud text-emerald-600"></i> クラウド保存
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed keep-phrase">現在の設定項目（年齢・年収・生活費・ライフイベント等）をクラウド上に保管します。</p>
+        <div class="flex gap-2 pt-1">
+          <button onclick="saveSettingsToCloud(); closeSaveModal();" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-sm transition">
+            クラウド保存
+          </button>
+          <button onclick="loadSettingsFromCloud(); closeSaveModal();" class="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs rounded-xl transition">
+            クラウドから復元
+          </button>
+        </div>
+      </div>
+
+      <!-- Option 2: Export / Import JSON File -->
+      <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2">
+        <div class="font-bold text-xs text-slate-800 flex items-center gap-1.5">
+          <i class="fa-solid fa-file-code text-amber-600"></i> 設定ファイルの書き出し・読み込み
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed keep-phrase">設定データを `.json` ファイルとして保存・ダウンロードしたり、過去のファイルを読み込めます。</p>
+        <div class="flex gap-2 pt-1">
+          <button onclick="exportSettingsJSON()" class="flex-1 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-download"></i> ファイル保存
+          </button>
+          <label class="flex-1 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-upload"></i> ファイル読込
+            <input type="file" accept=".json" onchange="importSettingsJSON(event)" class="hidden">
+          </label>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button type="button" onclick="closeSaveModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let db = null;
+    let auth = null;
+    let currentUserId = null;
+    let doc = null;
+    let setDoc = null;
+    let getDoc = null;
+
+    // Initialize Cloud Storage with dynamic module import safeguard
+    async function initCloudStorage() {
+      if (window.location.protocol === 'file:') {
+        console.warn("Running in local file mode (file://). Cloud save disabled, offline save available.");
+        return;
+      }
+      try {
+        const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js");
+        const { getAuth, signInAnonymously, signInWithCustomToken } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js");
+        const firestoreModule = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+
+        doc = firestoreModule.doc;
+        setDoc = firestoreModule.setDoc;
+        getDoc = firestoreModule.getDoc;
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'life-compass-app';
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          db = firestoreModule.getFirestore(app);
+          auth = getAuth(app);
+
+          let userCredential;
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            userCredential = await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            userCredential = await signInAnonymously(auth);
+          }
+          currentUserId = userCredential.user?.uid || 'anonymous-user';
+
+          if (window.loadSettingsFromCloud) {
+            await window.loadSettingsFromCloud(true);
+          }
+        }
+      } catch (err) {
+        console.warn("Cloud storage initialization skipped:", err);
+      }
+    }
+
+    // Export settings object
+    window.getCurrentSettingsObject = function() {
+      return {
+        clientAge: parseInt(document.getElementById('clientAge').value) || 40,
+        clientSideIncome: parseFloat(document.getElementById('clientSideIncome').value) || 180,
+        clientFullRetireAge: parseInt(document.getElementById('clientFullRetireAge').value) || 65,
+        clientPensionMonthly: parseFloat(document.getElementById('clientPensionMonthly').value) || 15,
+        clientPensionStartAge: parseInt(document.getElementById('clientPensionStartAge').value) || 65,
+
+        hasSpouse: document.getElementById('hasSpouse').checked,
+        spouseAge: parseInt(document.getElementById('spouseAge').value) || 38,
+        spouseRetireAge: parseInt(document.getElementById('spouseRetireAge').value) || 60,
+        spouseIncome: parseFloat(document.getElementById('spouseIncome').value) || 120,
+        spousePensionMonthly: parseFloat(document.getElementById('spousePensionMonthly').value) || 8,
+        spousePensionStartAge: parseInt(document.getElementById('spousePensionStartAge').value) || 65,
+
+        initialInvestments: parseFloat(document.getElementById('initialInvestments').value) || 800,
+        initialCash: parseFloat(document.getElementById('initialCash').value) || 400,
+        livingExpensesMonthly: parseFloat(document.getElementById('livingExpensesMonthly').value) || 28,
+        housingMonthly: parseFloat(document.getElementById('housingMonthly').value) || 12,
+        housingEndAge: parseInt(document.getElementById('housingEndAge').value) || 65,
+        retiredLivingMonthly: parseFloat(document.getElementById('retiredLivingMonthly').value) || 22,
+
+        returnRate: parseFloat(document.getElementById('returnRateSlider').value) || 4.0,
+        inflation: parseFloat(document.getElementById('inflationSlider').value) || 1.0,
+
+        lifeEvents: lifeEvents
+      };
+    };
+
+    // Apply settings object to UI
+    window.applySettingsObject = function(data) {
+      if (!data) return;
+
+      if (data.clientAge !== undefined) document.getElementById('clientAge').value = data.clientAge;
+      if (data.clientSideIncome !== undefined) document.getElementById('clientSideIncome').value = data.clientSideIncome;
+      if (data.clientFullRetireAge !== undefined) document.getElementById('clientFullRetireAge').value = data.clientFullRetireAge;
+      if (data.clientPensionMonthly !== undefined) document.getElementById('clientPensionMonthly').value = data.clientPensionMonthly;
+      if (data.clientPensionStartAge !== undefined) document.getElementById('clientPensionStartAge').value = data.clientPensionStartAge;
+
+      if (data.hasSpouse !== undefined) document.getElementById('hasSpouse').checked = data.hasSpouse;
+      if (data.spouseAge !== undefined) document.getElementById('spouseAge').value = data.spouseAge;
+      if (data.spouseRetireAge !== undefined) document.getElementById('spouseRetireAge').value = data.spouseRetireAge;
+      if (data.spouseIncome !== undefined) document.getElementById('spouseIncome').value = data.spouseIncome;
+      if (data.spousePensionMonthly !== undefined) document.getElementById('spousePensionMonthly').value = data.spousePensionMonthly;
+      if (data.spousePensionStartAge !== undefined) document.getElementById('spousePensionStartAge').value = data.spousePensionStartAge;
+
+      if (data.initialInvestments !== undefined) document.getElementById('initialInvestments').value = data.initialInvestments;
+      if (data.initialCash !== undefined) document.getElementById('initialCash').value = data.initialCash;
+      if (data.livingExpensesMonthly !== undefined) document.getElementById('livingExpensesMonthly').value = data.livingExpensesMonthly;
+      if (data.housingMonthly !== undefined) document.getElementById('housingMonthly').value = data.housingMonthly;
+      if (data.housingEndAge !== undefined) document.getElementById('housingEndAge').value = data.housingEndAge;
+      if (data.retiredLivingMonthly !== undefined) document.getElementById('retiredLivingMonthly').value = data.retiredLivingMonthly;
+
+      if (data.returnRate !== undefined) document.getElementById('returnRateSlider').value = data.returnRate;
+      if (data.inflation !== undefined) document.getElementById('inflationSlider').value = data.inflation;
+
+      if (Array.isArray(data.lifeEvents)) {
+        lifeEvents = data.lifeEvents;
+      }
+
+      toggleSpouseForm();
+      updateFromSliders();
+      showToast("設定データを適用しました", "success");
+    };
+
+    // Save to Cloud
+    window.saveSettingsToCloud = async function() {
+      const data = window.getCurrentSettingsObject();
+      if (db && currentUserId && doc && setDoc) {
+        try {
+          const appId = typeof __app_id !== 'undefined' ? __app_id : 'life-compass-app';
+          const docRef = doc(db, 'artifacts', appId, 'users', currentUserId, 'settings', 'config');
+          await setDoc(docRef, { settings: data, updatedAt: new Date().toISOString() });
+          showToast("クラウドに設定を保存しました", "success");
+        } catch (e) {
+          console.error("Cloud save failed:", e);
+          showToast("クラウド保存に失敗しました", "error");
+        }
+      } else {
+        showToast("設定保存完了（オフライン）", "success");
+      }
+    };
+
+    // Load from Cloud
+    window.loadSettingsFromCloud = async function(isSilent = false) {
+      if (db && currentUserId && doc && getDoc) {
+        try {
+          const appId = typeof __app_id !== 'undefined' ? __app_id : 'life-compass-app';
+          const docRef = doc(db, 'artifacts', appId, 'users', currentUserId, 'settings', 'config');
+          const docSnap = await getDoc(docRef);
+          if (docSnap.exists() && docSnap.data()?.settings) {
+            window.applySettingsObject(docSnap.data().settings);
+            if (!isSilent) showToast("クラウドから復元しました", "success");
+          } else if (!isSilent) {
+            showToast("保存データが見つかりません", "warning");
+          }
+        } catch (e) {
+          console.error("Cloud load failed:", e);
+          if (!isSilent) showToast("復元に失敗しました", "error");
+        }
+      } else if (!isSilent) {
+        showToast("保存データがありません", "warning");
+      }
+    };
+
+    window.addEventListener('load', initCloudStorage);
+  </script>
+
+  <script>
+    let lifeEvents = [
+      { id: 1, type: 'income', age: 45, name: '保有株式の段階売却・現金化', category: 'asset', cost: 300 },
+      { id: 2, type: 'expense', age: 42, name: 'マイカー買い替え', category: 'car', cost: 300 },
+      { id: 3, type: 'expense', age: 50, name: '子ども 大学学費ピーク', category: 'education', cost: 250 },
+      { id: 4, type: 'income', age: 55, name: '満期保険金受取', category: 'other', cost: 200 },
+      { id: 5, type: 'expense', age: 58, name: 'マイカー買い替え', category: 'car', cost: 350 },
+      { id: 6, type: 'expense', age: 63, name: '自宅リフォーム', category: 'housing', cost: 200 }
+    ];
+
+    let computedSimulation = [];
+    let cashFlowChartInstance = null;
+
+    const categoryLabels = {
+      asset: '📈 資産売却',
+      housing: '🏠 住宅',
+      education: '🎓 教育',
+      car: '🚗 自動車',
+      family: '💍 家族',
+      travel: '✈️ 旅行',
+      other: '📦 その他'
+    };
+
+    function toggleSpouseForm() {
+      const hasSpouse = document.getElementById('hasSpouse').checked;
+      const container = document.getElementById('spouseFormContainer');
+      if (hasSpouse) {
+        container.classList.remove('opacity-40', 'pointer-events-none');
+      } else {
+        container.classList.add('opacity-40', 'pointer-events-none');
+      }
+      recalculateAll();
+    }
+
+    function runSimulationEngine() {
+      const clientAge = parseInt(document.getElementById('clientAge').value) || 40;
+      const clientSideIncome = parseFloat(document.getElementById('clientSideIncome').value) || 180;
+      const clientFullRetireAge = parseInt(document.getElementById('clientFullRetireAge').value) || 65;
+      
+      const clientPensionMonthly = parseFloat(document.getElementById('clientPensionMonthly').value) || 15;
+      const clientPensionStartAge = parseInt(document.getElementById('clientPensionStartAge').value) || 65;
+
+      const hasSpouse = document.getElementById('hasSpouse').checked;
+      const spouseAgeBase = parseInt(document.getElementById('spouseAge').value) || 38;
+      const spouseRetireAge = parseInt(document.getElementById('spouseRetireAge').value) || 60;
+      const spouseIncomeBase = parseFloat(document.getElementById('spouseIncome').value) || 120;
+      const spousePensionMonthly = parseFloat(document.getElementById('spousePensionMonthly').value) || 8;
+      const spousePensionStartAge = parseInt(document.getElementById('spousePensionStartAge').value) || 65;
+
+      let currentInvestments = parseFloat(document.getElementById('initialInvestments').value) || 800;
+      let currentCash = parseFloat(document.getElementById('initialCash').value) || 400;
+
+      const livingMonthly = parseFloat(document.getElementById('livingExpensesMonthly').value) || 28;
+      const housingMonthly = parseFloat(document.getElementById('housingMonthly').value) || 12;
+      const housingEndAge = parseInt(document.getElementById('housingEndAge').value) || 65;
+      const retiredLivingMonthly = parseFloat(document.getElementById('retiredLivingMonthly').value) || 22;
+
+      const returnRate = parseFloat(document.getElementById('returnRateSlider').value) / 100;
+      const inflationRate = parseFloat(document.getElementById('inflationSlider').value) / 100;
+
+      const maxAge = 85;
+      const startYear = new Date().getFullYear();
+      const spouseAgeDiff = spouseAgeBase - clientAge;
+
+      computedSimulation = [];
+
+      for (let age = clientAge; age <= maxAge; age++) {
+        const year = startYear + (age - clientAge);
+        const yearsFromStart = age - clientAge;
+        const curSpouseAge = age + spouseAgeDiff;
+
+        // Inflation factor
+        const inflator = Math.pow(1 + inflationRate, yearsFromStart);
+
+        // Stage Determination
+        let stageName = '';
+        let stageBadgeClass = '';
+        if (age < clientFullRetireAge) {
+          stageName = '運用＆就労期';
+          stageBadgeClass = 'bg-amber-100 text-amber-900 font-bold';
+        } else {
+          stageName = '完全リタイア期';
+          stageBadgeClass = 'bg-emerald-100 text-emerald-800';
+        }
+
+        // 1. Client Income
+        let clientSide = 0;
+        let clientPension = 0;
+
+        if (age < clientFullRetireAge) {
+          clientSide = clientSideIncome * inflator;
+        }
+
+        if (age >= clientPensionStartAge) {
+          clientPension = (clientPensionMonthly * 12) * inflator;
+        }
+
+        // 2. Spouse Income
+        let spouseSalary = 0;
+        let spousePension = 0;
+
+        if (hasSpouse) {
+          if (curSpouseAge < spouseRetireAge) {
+            spouseSalary = spouseIncomeBase * inflator;
+          }
+          if (curSpouseAge >= spousePensionStartAge) {
+            spousePension = (spousePensionMonthly * 12) * inflator;
+          }
+        }
+
+        // 3. Life Events (Income vs Expense)
+        const eventsThisYear = lifeEvents.filter(e => e.age === age);
+        const eventIncomes = eventsThisYear
+          .filter(e => e.type === 'income')
+          .reduce((sum, e) => sum + (e.cost * inflator), 0);
+        const eventCosts = eventsThisYear
+          .filter(e => e.type === 'expense' || !e.type)
+          .reduce((sum, e) => sum + (e.cost * inflator), 0);
+
+        const totalIncome = clientSide + spouseSalary + clientPension + spousePension + eventIncomes;
+
+        // 4. Expenses Calculation
+        let baseExpenses = 0;
+        if (age < clientFullRetireAge) {
+          baseExpenses = livingMonthly * 12 * inflator;
+        } else {
+          baseExpenses = retiredLivingMonthly * 12 * inflator;
+        }
+
+        let housingExpenses = 0;
+        if (age <= housingEndAge) {
+          housingExpenses = housingMonthly * 12 * inflator;
+        }
+
+        // 5. Net Cash Flow & Return Allocation
+        const totalExpenses = baseExpenses + housingExpenses + eventCosts;
+        const netFlow = totalIncome - totalExpenses;
+
+        // Investment Yield
+        const assetReturn = Math.max(0, currentInvestments) * returnRate;
+        currentInvestments += assetReturn; // Compounded
+
+        // Manage Cash Flow
+        if (netFlow >= 0) {
+          currentCash += netFlow;
+        } else {
+          currentCash += netFlow;
+          if (currentCash < 0) {
+            currentInvestments += currentCash; // Sell investment assets
+            currentCash = 0;
+          }
+        }
+
+        const totalEndAssets = currentInvestments + currentCash;
+
+        computedSimulation.push({
+          age,
+          spouseAge: hasSpouse ? curSpouseAge : '-',
+          year,
+          stageName,
+          stageBadgeClass,
+          clientIncomeTotal: Math.round(clientSide),
+          spouseSalary: Math.round(spouseSalary),
+          pensionAndBonus: Math.round(clientPension + spousePension),
+          eventIncomes: Math.round(eventIncomes),
+          totalIncome: Math.round(totalIncome),
+          baseExpenses: Math.round(baseExpenses),
+          housingExpenses: Math.round(housingExpenses),
+          eventCosts: Math.round(eventCosts),
+          netFlow: Math.round(netFlow),
+          assetReturn: Math.round(assetReturn),
+          endAssets: Math.round(totalEndAssets),
+          investments: Math.round(currentInvestments),
+          cash: Math.round(currentCash),
+          events: eventsThisYear
+        });
+      }
+
+      updateKPIs();
+      renderEventsTable(spouseAgeDiff, hasSpouse);
+      renderCashFlowTable();
+      renderChart();
+    }
+
+    function updateKPIs() {
+      if (computedSimulation.length === 0) return;
+
+      const startItem = computedSimulation[0];
+      const finalItem = computedSimulation[computedSimulation.length - 1];
+
+      document.getElementById('kpiFireAssets').textContent = `${startItem.endAssets.toLocaleString()} 万円`;
+      document.getElementById('kpiFinalAssets').textContent = `${finalItem.endAssets.toLocaleString()} 万円`;
+
+      // Yield Coverage Rate
+      const annualYieldAtStart = startItem.assetReturn;
+      const annualLivingAtStart = startItem.baseExpenses + startItem.housingExpenses;
+      const coverageRate = annualLivingAtStart > 0 ? Math.round((annualYieldAtStart / annualLivingAtStart) * 100) : 0;
+      document.getElementById('kpiYieldCoverage').textContent = `${coverageRate}%`;
+      document.getElementById('kpiYieldSub').textContent = `運用益 ${annualYieldAtStart.toLocaleString()}万 / 生活費`;
+
+      // Risk Status
+      const depletedItem = computedSimulation.find(d => d.endAssets < 0);
+      const riskStatus = document.getElementById('kpiRiskStatus');
+      const riskSub = document.getElementById('kpiRiskSub');
+      const riskIcon = document.getElementById('kpiRiskIcon');
+      const riskIconBg = document.getElementById('kpiRiskIconBg');
+
+      if (depletedItem) {
+        riskStatus.textContent = `${depletedItem.age}歳で資産枯渇`;
+        riskStatus.className = "text-base sm:text-xl font-extrabold text-rose-600 truncate";
+        riskSub.textContent = `※${depletedItem.year}年にマイナス転換`;
+        riskIcon.className = "fa-solid fa-triangle-exclamation";
+        riskIconBg.className = "w-9 h-9 sm:w-12 sm:h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-base sm:text-xl shrink-0";
+      } else {
+        riskStatus.textContent = "持続可能";
+        riskStatus.className = "text-base sm:text-xl font-extrabold text-emerald-600 truncate";
+        riskSub.textContent = "85歳まで安定維持可能";
+        riskIcon.className = "fa-solid fa-shield-halved";
+        riskIconBg.className = "w-9 h-9 sm:w-12 sm:h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base sm:text-xl shrink-0";
+      }
+
+      const monthlyLiving = parseFloat(document.getElementById('livingExpensesMonthly').value) || 0;
+      document.getElementById('livingExpenseAnnual').textContent = (monthlyLiving * 12).toLocaleString();
+    }
+
+    function renderEventsTable(spouseAgeDiff, hasSpouse) {
+      const tbody = document.getElementById('eventsTableBody');
+      tbody.innerHTML = '';
+
+      lifeEvents.sort((a, b) => a.age - b.age);
+
+      lifeEvents.forEach(e => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 transition';
+        const spouseAgeText = hasSpouse ? `${e.age + spouseAgeDiff} 歳` : '-';
+        const isIncome = e.type === 'income';
+
+        const typeBadge = isIncome
+          ? `<span class="px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 font-bold text-[10px] whitespace-nowrap">📈 臨時収入</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px] whitespace-nowrap">💸 支出</span>`;
+
+        const costDisplay = isIncome
+          ? `<span class="font-extrabold text-cyan-600 whitespace-nowrap">+${e.cost.toLocaleString()} 万円</span>`
+          : `<span class="font-extrabold text-amber-600 whitespace-nowrap">-${e.cost.toLocaleString()} 万円</span>`;
+
+        tr.innerHTML = `
+          <td class="p-2.5 sm:p-3 font-bold text-slate-900 whitespace-nowrap">${e.age} 歳</td>
+          <td class="p-2.5 sm:p-3 font-semibold text-slate-600 whitespace-nowrap">${spouseAgeText}</td>
+          <td class="p-2.5 sm:p-3">${typeBadge}</td>
+          <td class="p-2.5 sm:p-3 font-bold text-slate-800">${e.name}</td>
+          <td class="p-2.5 sm:p-3"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] whitespace-nowrap">${categoryLabels[e.category] || e.category}</span></td>
+          <td class="p-2.5 sm:p-3">${costDisplay}</td>
+          <td class="p-2.5 sm:p-3 text-right whitespace-nowrap">
+            <button onclick="deleteEvent(${e.id})" class="text-slate-400 hover:text-rose-500 transition p-1" title="削除">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderCashFlowTable() {
+      const tbody = document.getElementById('cashFlowTableBody');
+      tbody.innerHTML = '';
+
+      computedSimulation.forEach(d => {
+        const tr = document.createElement('tr');
+        const isDepleted = d.endAssets < 0;
+        tr.className = isDepleted ? 'bg-rose-50/60 font-semibold' : 'hover:bg-slate-50 transition';
+
+        const flowColor = d.netFlow >= 0 ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold';
+
+        tr.innerHTML = `
+          <td class="p-2.5 sm:p-3 font-bold">${d.age} 歳</td>
+          <td class="p-2.5 sm:p-3"><span class="px-2 py-0.5 rounded-md text-[10px] ${d.stageBadgeClass}">${d.stageName}</span></td>
+          <td class="p-2.5 sm:p-3 font-semibold text-slate-600">${d.spouseAge}${d.spouseAge !== '-' ? ' 歳' : ''}</td>
+          <td class="p-2.5 sm:p-3 text-slate-500">${d.year} 年</td>
+          <td class="p-2.5 sm:p-3 font-medium text-slate-800">${d.clientIncomeTotal.toLocaleString()} 万円</td>
+          <td class="p-2.5 sm:p-3 font-medium text-slate-800">${d.spouseSalary.toLocaleString()} 万円</td>
+          <td class="p-2.5 sm:p-3 font-medium ${d.eventIncomes > 0 ? 'text-cyan-600 font-bold' : 'text-slate-400'}">
+            ${d.eventIncomes > 0 ? '+' + d.eventIncomes.toLocaleString() + ' 万円' : '-'}
+          </td>
+          <td class="p-2.5 sm:p-3 font-medium text-emerald-700">${d.pensionAndBonus > 0 ? d.pensionAndBonus.toLocaleString() + ' 万円' : '-'}</td>
+          <td class="p-2.5 sm:p-3 font-bold text-slate-900">${d.totalIncome.toLocaleString()} 万円</td>
+          <td class="p-2.5 sm:p-3 font-medium text-slate-600">${d.baseExpenses.toLocaleString()} 万円</td>
+          <td class="p-2.5 sm:p-3 font-medium text-slate-600">${d.housingExpenses > 0 ? d.housingExpenses.toLocaleString() + ' 万円' : '-'}</td>
+          <td class="p-2.5 sm:p-3 font-medium ${d.eventCosts > 0 ? 'text-amber-600 font-bold' : 'text-slate-400'}">
+            ${d.eventCosts > 0 ? d.eventCosts.toLocaleString() + ' 万円' : '-'}
+          </td>
+          <td class="p-2.5 sm:p-3 ${flowColor}">${d.netFlow >= 0 ? '+' : ''}${d.netFlow.toLocaleString()} 万円</td>
+          <td class="p-2.5 sm:p-3 text-amber-700 font-bold">${d.assetReturn.toLocaleString()} 万円</td>
+          <td class="p-2.5 sm:p-3 font-extrabold ${isDepleted ? 'text-rose-600' : 'text-amber-800'}">${d.endAssets.toLocaleString()} 万円</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function handleAddEvent(e) {
+      e.preventDefault();
+      const eventType = document.querySelector('input[name="eventType"]:checked').value;
+      const age = parseInt(document.getElementById('eventAge').value);
+      const name = document.getElementById('eventName').value;
+      const category = document.getElementById('eventCategory').value;
+      const cost = parseFloat(document.getElementById('eventCost').value);
+
+      lifeEvents.push({
+        id: Date.now(),
+        type: eventType,
+        age,
+        name,
+        category,
+        cost
+      });
+
+      closeAddEventModal();
+      runSimulationEngine();
+    }
+
+    function resetToDefaults() {
+      document.getElementById('clientAge').value = 40;
+      document.getElementById('clientSideIncome').value = 180;
+      document.getElementById('clientFullRetireAge').value = 65;
+      document.getElementById('clientPensionMonthly').value = 15;
+      document.getElementById('clientPensionStartAge').value = 65;
+
+      document.getElementById('hasSpouse').checked = true;
+      document.getElementById('spouseAge').value = 38;
+      document.getElementById('spouseRetireAge').value = 60;
+      document.getElementById('spouseIncome').value = 120;
+      document.getElementById('spousePensionMonthly').value = 8;
+      document.getElementById('spousePensionStartAge').value = 65;
+
+      document.getElementById('initialInvestments').value = 800;
+      document.getElementById('initialCash').value = 400;
+      document.getElementById('livingExpensesMonthly').value = 28;
+      document.getElementById('housingMonthly').value = 12;
+      document.getElementById('housingEndAge').value = 65;
+      document.getElementById('retiredLivingMonthly').value = 22;
+
+      document.getElementById('returnRateSlider').value = 4.0;
+      document.getElementById('inflationSlider').value = 1.0;
+
+      toggleSpouseForm();
+      updateFromSliders();
+    }
+
+    function exportToCSV() {
+      let csv = "本人年齢,ステージ,配偶者年齢,西暦,本人就労収入(万円),配偶者パート(万円),臨時収入/株売却(万円),年金(万円),世帯総収入(万円),基本/老後支出(万円),住居費(万円),イベント支出(万円),年間収支(万円),運用益(万円),期末資産残高(万円)\n";
+      computedSimulation.forEach(d => {
+        csv += `${d.age},${d.stageName},${d.spouseAge},${d.year},${d.clientIncomeTotal},${d.spouseSalary},${d.eventIncomes},${d.pensionAndBonus},${d.totalIncome},${d.baseExpenses},${d.housingExpenses},${d.eventCosts},${d.netFlow},${d.assetReturn},${d.endAssets}\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute("download", `LIFE_COMPASS_ライフプランシミュレーション_${new Date().toISOString().slice(0,10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function recalculateAll() {
+      runSimulationEngine();
+    }
+
+    function switchTab(tabName) {
+      ['profile', 'events', 'table'].forEach(tab => {
+        const btn = document.getElementById(`tabBtn-${tab}`);
+        const content = document.getElementById(`tabContent-${tab}`);
+        if (tab === tabName) {
+          btn.className = 'tab-btn shrink-0 px-3.5 sm:px-5 py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-bold transition flex items-center gap-1.5 bg-white text-slate-800 shadow-sm whitespace-nowrap';
+          content.classList.remove('hidden');
+        } else {
+          btn.className = 'tab-btn shrink-0 px-3.5 sm:px-5 py-2.5 rounded-xl sm:rounded-2xl text-[11px] sm:text-xs font-bold text-slate-500 hover:text-slate-800 transition flex items-center gap-1.5 whitespace-nowrap';
+          content.classList.add('hidden');
+        }
+      });
+    }
+
+    function updateFromSliders() {
+      const returnRate = document.getElementById('returnRateSlider').value;
+      const inflation = document.getElementById('inflationSlider').value;
+      document.getElementById('returnRateVal').textContent = `${parseFloat(returnRate).toFixed(1)}%`;
+      document.getElementById('inflationVal').textContent = `${parseFloat(inflation).toFixed(1)}%`;
+      runSimulationEngine();
+    }
+
+    function openAddEventModal() {
+      document.getElementById('addEventModal').classList.remove('hidden');
+    }
+
+    function closeAddEventModal() {
+      document.getElementById('addEventModal').classList.add('hidden');
+    }
+
+    function openSaveModal() {
+      document.getElementById('saveModal').classList.remove('hidden');
+    }
+
+    function closeSaveModal() {
+      document.getElementById('saveModal').classList.add('hidden');
+    }
+
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toastMessage');
+      const toastText = document.getElementById('toastText');
+      const toastIcon = document.getElementById('toastIcon');
+
+      toastText.textContent = message;
+      if (type === 'success') {
+        toastIcon.className = "fa-solid fa-circle-check text-emerald-400 text-base shrink-0";
+      } else if (type === 'warning') {
+        toastIcon.className = "fa-solid fa-circle-exclamation text-amber-400 text-base shrink-0";
+      } else {
+        toastIcon.className = "fa-solid fa-circle-xmark text-rose-400 text-base shrink-0";
+      }
+
+      toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+      }, 3000);
+    }
+
+    function exportSettingsJSON() {
+      const settings = window.getCurrentSettingsObject();
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(settings, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `LIFE_COMPASS_設定_${new Date().toISOString().slice(0,10)}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+      closeSaveModal();
+      showToast("設定ファイルを保存しました", "success");
+    }
+
+    function importSettingsJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          window.applySettingsObject(parsed);
+          closeSaveModal();
+        } catch (err) {
+          showToast("ファイルの読み込みに失敗しました", "error");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function deleteEvent(id) {
+      lifeEvents = lifeEvents.filter(e => e.id !== id);
+      runSimulationEngine();
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('cashFlowChart').getContext('2d');
+
+      const isMobile = window.innerWidth < 640;
+      const labels = computedSimulation.map(d => isMobile ? `${d.age}歳` : `${d.age}歳 (${d.year})`);
+      const endAssetsData = computedSimulation.map(d => d.endAssets);
+      const netFlowData = computedSimulation.map(d => d.netFlow);
+
+      const posFlowData = netFlowData.map(v => v >= 0 ? v : 0);
+      const negFlowData = netFlowData.map(v => v < 0 ? v : 0);
+
+      if (cashFlowChartInstance) {
+        cashFlowChartInstance.destroy();
+      }
+
+      cashFlowChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              type: 'line',
+              label: '累積金融資産額 (万円)',
+              data: endAssetsData,
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.1)',
+              borderWidth: isMobile ? 2 : 3,
+              fill: true,
+              tension: 0.2,
+              pointRadius: isMobile ? 1 : 2,
+              pointHoverRadius: 5,
+              yAxisID: 'y'
+            },
+            {
+              type: 'bar',
+              label: '年間黒字収支 (万円)',
+              data: posFlowData,
+              backgroundColor: 'rgba(16, 185, 129, 0.75)',
+              borderRadius: 3,
+              yAxisID: 'y1'
+            },
+            {
+              type: 'bar',
+              label: '年間赤字収支 (万円)',
+              data: negFlowData,
+              backgroundColor: 'rgba(244, 63, 94, 0.75)',
+              borderRadius: 3,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return `${context.dataset.label}: ${context.raw.toLocaleString()} 万円`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: {
+                display: false
+              },
+              ticks: {
+                font: {
+                  size: isMobile ? 9 : 10
+                },
+                maxRotation: isMobile ? 0 : 45,
+                autoSkip: true,
+                maxTicksLimit: isMobile ? 10 : 20
+              }
+            },
+            y: {
+              type: 'linear',
+              display: true,
+              position: 'left',
+              title: {
+                display: !isMobile,
+                text: '累積資産 (万円)',
+                font: { size: 10, weight: 'bold' }
+              },
+              ticks: {
+                font: { size: isMobile ? 9 : 10 }
+              },
+              grid: {
+                color: '#f1f5f9'
+              }
+            },
+            y1: {
+              type: 'linear',
+              display: true,
+              position: 'right',
+              title: {
+                display: !isMobile,
+                text: '年間収支 (万円)',
+                font: { size: 10, weight: 'bold' }
+              },
+              ticks: {
+                font: { size: isMobile ? 9 : 10 }
+              },
+              grid: {
+                drawOnChartArea: false
+              }
+            }
+          }
+        }
+      });
+    }
+
+    window.addEventListener('resize', function() {
+      if (computedSimulation.length > 0) {
+        renderChart();
+      }
+    });
+
+    window.onload = function() {
+      runSimulationEngine();
+    };
+  </script>
+</body>
+</html>
